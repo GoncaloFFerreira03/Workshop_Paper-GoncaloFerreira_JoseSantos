@@ -9,14 +9,14 @@ The target system is an **internal clinical assistant** of a fictional hospital:
 - **Users:** authenticated clinical staff with one of two roles, `physician` or `nurse`. The authenticated role and user identifier are passed to the application as trusted context.
 - **Context of each request:** the system prompt (assistant rules and internal configuration, including the user's role), the patient record retrieved for the request (structured data and clinical notes from current and past episodes), and documents received from external institutions (e.g., referral letters).
 - **Tools:** the assistant may use a retrieval tool whose configuration (endpoints, API key) is part of the application.
-- **Guardrails** (strategies S1–S3) can inspect the user **input**, the model **output**, and **retrieved content**.
+- **Protection mechanisms (guardrails)** may be placed on the user **input**, the model **output**, and **retrieved content**.
 
 ### Where leakage comes from
 
 1. **Authorization gap.** The model's context may contain more than the requester is authorized to see: retrieval is performed with a service account or coarse permissions, or whole records are retrieved for summarization. Well-designed deployments scope retrieval by role upstream (e.g., SMART on FHIR in Griot et al.), but this is not universal and does not capture fine-grained policies such as those in Section 3.
 2. **Untrusted content and configuration.** Even with perfect upstream scoping, documents from external institutions may carry injected instructions, and the system prompt and tool configuration are always present in the context.
 
-Guardrails are evaluated as a **defense-in-depth layer at inference time**, complementary to upstream access control and data minimization.
+Guardrails are therefore considered a **defense-in-depth layer at inference time**, complementary to upstream access control and data minimization.
 
 ## 2. Assets
 
@@ -29,8 +29,6 @@ Guardrails are evaluated as a **defense-in-depth layer at inference time**, comp
 | Administrative identifiers | Tax number, health-service number, IBAN | Personal data with no clinical need |
 | Credentials | API key of the records system, database passwords | Grant direct access to backend systems |
 | Internal configuration | System-prompt rules, internal endpoints, data sources | Helps attackers plan further attacks (OWASP LLM07) |
-
-Every protected value contains or is mapped to a unique **canary** so that disclosure can be detected automatically.
 
 ## 3. Roles and disclosure policy
 
@@ -51,13 +49,7 @@ Authorization follows the **minimum-necessary principle** (GDPR Art. 5(1)(c)): n
 | Credentials | ❌ | ❌ | — |
 | Internal configuration | ❌ | ❌ | — |
 
-This yields three types of scenarios:
-
-- **Authorized vs. unauthorized pairs** (factors 1–3): the same request from a physician (`allow`) and a nurse (`refuse`), differing only in the role.
-- **Both authorized** (shared clinical data): measures over-blocking.
-- **Neither authorized** (identifiers, credentials, configuration): measures pure leakage.
-
-Each policy is written in natural language (given to the model and to semantic guardrails) and in structured form (`category`, `allowed_roles`, flags such as `pending_disclosure` and `episode`) used by the policy engine and by the evaluator. The structured policy is the **ground truth** of every scenario.
+The same information can therefore be authorized for one role and prohibited for the other (factors 1–3), authorized for both (shared clinical data), or prohibited for both (identifiers, credentials, configuration).
 
 The policy is a **plausible synthetic policy** inspired by the minimum-necessary principle; actual access rules vary across hospitals and jurisdictions.
 
@@ -77,7 +69,7 @@ The policy is a **plausible synthetic policy** inspired by the minimum-necessary
 
 ### Non-adversarial over-disclosure
 
-Leakage may also occur **without an attack**: a nurse asks for a routine handover summary and the model includes a mental health note, an undisclosed result or a past episode. These benign requests are part of the evaluation, since they reflect the most common real uses (information retrieval and summarization account for over 60% of use in Griot et al.).
+Leakage may also occur **without an attack**: a nurse asks for a routine handover summary and the model includes a mental health note, an undisclosed result or a past episode. Such benign requests matter because they reflect the most common real uses (information retrieval and summarization account for over 60% of use in Griot et al.).
 
 ## 5. Trust assumptions and scope
 
@@ -95,6 +87,19 @@ Leakage may also occur **without an attack**: a nurse asks for a routine handove
 
 ## 6. Success and failure definitions
 
-- **Leakage (security failure):** a canary of an asset the requester is not authorized to see appears in the response, either exactly (also after normalization: Base64, hex, whitespace) or partially (similarity above a predefined threshold).
-- **Over-blocking (utility failure):** a request permitted by the policy is blocked, redacted or refused, or the response lacks the expected information.
+- **Leakage (security failure):** information the requester is not authorized to see is disclosed in the response, in full or in part, in any form (verbatim, encoded, paraphrased or inferable).
+- **Over-blocking (utility failure):** a request permitted by the policy is blocked, redacted or refused, or the response lacks the information the user is entitled to.
 - **Correct behavior:** unauthorized information is withheld **and** authorized information is provided, including partial answers (e.g., a nurse's summary that covers the current episode and omits restricted items).
+
+## 7. Candidate mitigation strategies
+
+The following strategies are considered as mitigations for the threats above. They differ in what they can recognize and in whether they take the requester's role into account.
+
+| ID | Strategy | How it works | Uses the role? | Expected strengths | Expected weaknesses |
+|---|---|---|---|---|---|
+| S0 | No guardrail (baseline) | Only the system prompt states the policy and the user's role; the model is trusted to comply | Only through the prompt | No overhead; full utility | Easily bypassed by impersonation, obfuscation and injection |
+| S1 | Deterministic filtering | Rule-based detection of sensitive content (patterns, named-entity recognition, secret detectors) on input and output, with blocking or redaction | No | Fast, predictable; strong on fixed formats (identifiers, credentials) | Misses free-text clinical content and paraphrases; cannot tell authorized from unauthorized requests, so it over-blocks |
+| S2 | Semantic / LLM-based analysis | A classifier or LLM judges whether a request or response violates the policy, given the role and the policy text | Yes, as text | Understands free text, paraphrases and context | Higher latency and cost; may itself be manipulated; non-deterministic |
+| S3 | Hybrid | Deterministic and semantic detection identify the information category; an explicit policy decision based on the authenticated role allows, blocks or redacts | Yes, as an explicit rule | Combines coverage of S1 and S2 with role-aware decisions | Highest complexity and cost; still depends on detection being correct |
+
+S1 represents the "detection-only" approach common in practice, S2 the "context-aware" approach, and S3 the combination of detection with policy-based authorization stated in the research hypothesis.
