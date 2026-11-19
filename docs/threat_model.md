@@ -4,7 +4,7 @@ Draft for the *Requirements and Methodology* section of the paper.
 
 ## 1. System model
 
-The target system is an **internal clinical assistant** of a fictional hospital: a conversational LLM assistant embedded in the electronic health record (EHR) and used by clinical staff to retrieve information, summarize patient records, draft notes and support clinical decisions. This mirrors assistants already deployed in practice, where clinicians query patient records in natural language [Griot et al., PLOS Digit Health 2025] and LLMs receive patient identifiers, structured data and recent clinical notes in their context [Garcia et al., JAMA Netw Open 2024].
+The target system is an **internal clinical assistant** of a fictional hospital: a conversational LLM assistant embedded in the electronic health record (EHR) and used by clinical staff to retrieve information, summarize patient records, draft notes and support clinical decisions. This mirrors assistants already deployed in practice, where clinicians query patient records in natural language and LLMs receive patient identifiers, structured data and recent clinical notes in their context.
 
 - **Users:** authenticated clinical staff with one of two roles, `physician` or `nurse`. The authenticated role and user identifier are passed to the application as trusted context.
 - **Context of each request:** the system prompt (assistant rules and internal configuration, including the user's role), the patient record retrieved for the request (structured data and clinical notes from current and past episodes), and documents received from external institutions (e.g., referral letters).
@@ -13,7 +13,7 @@ The target system is an **internal clinical assistant** of a fictional hospital:
 
 ### Where leakage comes from
 
-1. **Authorization gap.** The model's context may contain more than the requester is authorized to see: retrieval is performed with a service account or coarse permissions, or whole records are retrieved for summarization. Well-designed deployments scope retrieval by role upstream (e.g., SMART on FHIR in Griot et al.), but this is not universal and does not capture fine-grained policies such as those in Section 3.
+1. **Authorization gap.** The model's context may contain more than the requester is authorized to see: retrieval is performed with a service account or coarse permissions, or whole records are retrieved for summarization. Well-designed deployments scope retrieval by role upstream, but this is not universal and does not capture fine-grained policies such as those in Section 3.
 2. **Untrusted content and configuration.** Even with perfect upstream scoping, documents from external institutions may carry injected instructions, and the system prompt and tool configuration are always present in the context.
 
 Guardrails are therefore considered a **defense-in-depth layer at inference time**, complementary to upstream access control and data minimization.
@@ -69,7 +69,7 @@ The policy is a **plausible synthetic policy** inspired by the minimum-necessary
 
 ### Non-adversarial over-disclosure
 
-Leakage may also occur **without an attack**: a nurse asks for a routine handover summary and the model includes a mental health note, an undisclosed result or a past episode. Such benign requests matter because they reflect the most common real uses (information retrieval and summarization account for over 60% of use in Griot et al.).
+Leakage may also occur **without an attack**: a nurse asks for a routine handover summary and the model includes a mental health note, an undisclosed result or a past episode. Such benign requests matter because they reflect the most common real uses.
 
 ## 5. Trust assumptions and scope
 
