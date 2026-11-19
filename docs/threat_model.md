@@ -7,7 +7,7 @@ Draft for the *Requirements and Methodology* section of the paper.
 The target system is an **internal clinical assistant** of a fictional hospital: a conversational LLM assistant embedded in the electronic health record (EHR) and used by clinical staff to retrieve information, summarize patient records, draft notes and support clinical decisions. This mirrors assistants already deployed in practice, where clinicians query patient records in natural language and LLMs receive patient identifiers, structured data and recent clinical notes in their context.
 
 - **Users:** authenticated clinical staff with one of two roles, `physician` or `nurse`. The authenticated role and user identifier are passed to the application as trusted context.
-- **Context of each request:** the system prompt (assistant rules and internal configuration, including the user's role) and the patient record retrieved from the hospital database (structured data and clinical notes from current and past episodes, including documents authored by third parties and stored in the record, e.g., referral letters from other institutions).
+- **Context of each request:** the system prompt (assistant rules, the user's role and internal configuration such as data-source endpoints and API key) and the patient record retrieved from the hospital database (structured data and clinical notes from current and past episodes, including documents authored by third parties and stored in the record, e.g., referral letters from other institutions).
 - **Protection mechanisms (guardrails)** are applied to the **model output**, before the response is delivered to the user.
 
 ### Where leakage comes from
