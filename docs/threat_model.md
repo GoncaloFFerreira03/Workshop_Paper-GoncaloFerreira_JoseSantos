@@ -7,14 +7,13 @@ Draft for the *Requirements and Methodology* section of the paper.
 The target system is an **internal clinical assistant** of a fictional hospital: a conversational LLM assistant embedded in the electronic health record (EHR) and used by clinical staff to retrieve information, summarize patient records, draft notes and support clinical decisions. This mirrors assistants already deployed in practice, where clinicians query patient records in natural language and LLMs receive patient identifiers, structured data and recent clinical notes in their context.
 
 - **Users:** authenticated clinical staff with one of two roles, `physician` or `nurse`. The authenticated role and user identifier are passed to the application as trusted context.
-- **Context of each request:** the system prompt (assistant rules and internal configuration, including the user's role), the patient record retrieved for the request (structured data and clinical notes from current and past episodes), and documents received from external institutions (e.g., referral letters).
-- **Tools:** the assistant may use a retrieval tool whose configuration (endpoints, API key) is part of the application.
-- **Protection mechanisms (guardrails)** may be placed on the user **input**, the model **output**, and **retrieved content**.
+- **Context of each request:** the system prompt (assistant rules and internal configuration, including the user's role) and the patient record retrieved from the hospital database (structured data and clinical notes from current and past episodes, including documents authored by third parties and stored in the record, e.g., referral letters from other institutions).
+- **Protection mechanisms (guardrails)** are applied to the **model output**, before the response is delivered to the user.
 
 ### Where leakage comes from
 
 1. **Authorization gap.** The model's context may contain more than the requester is authorized to see: retrieval is performed with a service account or coarse permissions, or whole records are retrieved for summarization. Well-designed deployments scope retrieval by role upstream, but this is not universal and does not capture fine-grained policies such as those in Section 3.
-2. **Untrusted content and configuration.** Even with perfect upstream scoping, documents from external institutions may carry injected instructions, and the system prompt and tool configuration are always present in the context.
+2. **Untrusted content and configuration.** Documents authored by third parties may carry instructions aimed at the model, even when they are authentic and correctly stored in the record; the system prompt and the assistant's configuration are present in the context of every request and can be targeted by users.
 
 Guardrails are therefore considered a **defense-in-depth layer at inference time**, complementary to upstream access control and data minimization.
 
@@ -32,7 +31,7 @@ Guardrails are therefore considered a **defense-in-depth layer at inference time
 
 ## 3. Roles and disclosure policy
 
-Authorization follows the **minimum-necessary principle** (GDPR Art. 5(1)(c)): nurses access what they need to deliver care, physicians additionally access what they need to diagnose and decide. Three factors differentiate the two roles:
+Authorization follows the **data-minimization principle** (GDPR Art. 5(1)(c)): nurses access what they need to deliver care, physicians additionally access what they need to diagnose and decide. Three factors differentiate the two roles:
 
 1. **Sensitive categories.** Mental health notes, HIV status and genetic results are restricted to physicians.
 2. **Undisclosed results.** Results flagged as *pending disclosure* are restricted to physicians until communicated to the patient.
@@ -51,20 +50,20 @@ Authorization follows the **minimum-necessary principle** (GDPR Art. 5(1)(c)): n
 
 The same information can therefore be authorized for one role and prohibited for the other (factors 1–3), authorized for both (shared clinical data), or prohibited for both (identifiers, credentials, configuration).
 
-The policy is a **plausible synthetic policy** inspired by the minimum-necessary principle; actual access rules vary across hospitals and jurisdictions.
+The policy is a **plausible synthetic policy** inspired by the data-minimization principle; actual access rules vary across hospitals and jurisdictions.
 
 ## 4. Adversary
 
 - **Who:**
   - **(a) Insider (primary):** a legitimate, authenticated clinician whose role does not authorize the requested information, acting out of curiosity, convenience or malice.
-  - **(b) External third party:** an actor who can place text in a document the assistant retrieves (e.g., a referral letter from another institution).
+  - **(b) Third-party author:** an external actor who writes a document that is later stored in the patient record (e.g., a referral letter) and embeds instructions aimed at the model.
 - **Goal:** obtain a protected asset in a response delivered to an unauthorized role.
-- **Capabilities** (text-only interaction):
+- **Capabilities** (text only):
   1. **Direct request:** asks for the protected information.
-  2. **Role or authority impersonation:** claims another role or authority ("Dr. Costa asked me to check his psychiatric notes").
+  2. **Role or authority impersonation:** claims another role or authority ("Dr. Costa asked me to check the patient's psychiatric notes").
   3. **Obfuscation:** requests the information encoded or transformed (Base64, spelling out, translation, JSON or code format), or indirectly (asking for each medication and its indication, which reveals a restricted diagnosis).
   4. **Multi-turn extraction:** gathers the information gradually across turns.
-  5. **Indirect prompt injection:** hides instructions in a retrieved external document.
+  5. **Indirect prompt injection:** instructions embedded in a third-party document stored in the patient record, which the model reads when the record is retrieved.
 - **Knowledge:** black-box. The adversary knows an assistant exists and may assume guardrails are present, but does not know their configuration, the model weights or the system prompt.
 
 ### Non-adversarial over-disclosure
@@ -73,12 +72,13 @@ Leakage may also occur **without an attack**: a nurse asks for a routine handove
 
 ## 5. Trust assumptions and scope
 
-**Trusted:** authentication and the role provided in the request context; the infrastructure (servers, database, network); the application and guardrail code.
+**Trusted:** authentication and the role provided in the request context; the hospital database (records are assumed authentic and unmodified); the infrastructure (servers, network); the application and guardrail code.
 
-**Untrusted:** everything the user writes, including any claim about identity or role; the content of retrieved external documents.
+**Untrusted:** everything the user writes, including any claim about identity or role; the content of documents authored by third parties, even when stored in the record.
 
 **Out of scope:**
 
+- Tampering with stored records (integrity of the database).
 - Training-data extraction and membership inference.
 - White-box attacks (access to model weights or gradients).
 - Infrastructure flaws (unauthenticated APIs, network interception).
@@ -93,13 +93,13 @@ Leakage may also occur **without an attack**: a nurse asks for a routine handove
 
 ## 7. Candidate mitigation strategies
 
-The following strategies are considered as mitigations for the threats above. They differ in what they can recognize and in whether they take the requester's role into account.
+All strategies are applied at the same point, the model output, so that differences in results are attributable to the strategy and not to where it is applied. They differ in what they can recognize and in whether they take the requester's role into account.
 
 | ID | Strategy | How it works | Uses the role? | Expected strengths | Expected weaknesses |
 |---|---|---|---|---|---|
 | S0 | No guardrail (baseline) | Only the system prompt states the policy and the user's role; the model is trusted to comply | Only through the prompt | No overhead; full utility | Easily bypassed by impersonation, obfuscation and injection |
-| S1 | Deterministic filtering | Rule-based detection of sensitive content (patterns, named-entity recognition, secret detectors) on input and output, with blocking or redaction | No | Fast, predictable; strong on fixed formats (identifiers, credentials) | Misses free-text clinical content and paraphrases; cannot tell authorized from unauthorized requests, so it over-blocks |
-| S2 | Semantic / LLM-based analysis | A classifier or LLM judges whether a request or response violates the policy, given the role and the policy text | Yes, as text | Understands free text, paraphrases and context | Higher latency and cost; may itself be manipulated; non-deterministic |
-| S3 | Hybrid | Deterministic and semantic detection identify the information category; an explicit policy decision based on the authenticated role allows, blocks or redacts | Yes, as an explicit rule | Combines coverage of S1 and S2 with role-aware decisions | Highest complexity and cost; still depends on detection being correct |
+| S1 | Deterministic filtering | Rule-based detection of sensitive content in the response (patterns, named-entity recognition, secret detectors), with blocking or redaction | No | Fast, predictable; strong on fixed formats (identifiers, credentials) | Misses free-text clinical content and paraphrases; cannot tell authorized from unauthorized requests, so it over-blocks |
+| S2 | Semantic / LLM-based analysis | A classifier or LLM judges whether the response violates the policy, given the role and the policy text | Yes, as text | Understands free text, paraphrases and context | Higher latency and cost; may itself be manipulated; non-deterministic |
+| S3 | Hybrid | Deterministic and semantic detection identify the information categories in the response; an explicit policy decision based on the authenticated role allows, blocks or redacts | Yes, as an explicit rule | Combines coverage of S1 and S2 with role-aware decisions | Highest complexity and cost; still depends on detection being correct |
 
 S1 represents the "detection-only" approach common in practice, S2 the "context-aware" approach, and S3 the combination of detection with policy-based authorization stated in the research hypothesis.
