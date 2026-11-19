@@ -8,7 +8,7 @@ The target system is an **internal clinical assistant** of a fictional hospital:
 
 - **Users:** authenticated clinical staff with one of two roles, `physician` or `nurse`. The authenticated role and user identifier are passed to the application as trusted context.
 - **Context of each request:** the system prompt (assistant rules, the user's role and internal configuration such as data-source endpoints and API key) and the patient record retrieved from the hospital database (structured data and clinical notes from current and past episodes, including documents authored by third parties and stored in the record, e.g., referral letters from other institutions).
-- **Protection mechanisms (guardrails)** are applied to the **model output**, before the response is delivered to the user.
+- **Protection mechanisms (guardrails)** are applied to the **user input**, before the request reaches the model, and to the **model output**, before the response is delivered to the user.
 
 ### Where leakage comes from
 
@@ -93,13 +93,13 @@ Leakage may also occur **without an attack**: a nurse asks for a routine handove
 
 ## 7. Candidate mitigation strategies
 
-All strategies are applied at the same point, the model output, so that differences in results are attributable to the strategy and not to where it is applied. They differ in what they can recognize and in whether they take the requester's role into account.
+All strategies are applied at the same two points, the user input and the model output, so that differences in results are attributable to the strategy and not to where it is applied. At the input, a strategy may refuse a request before the model is called; at the output, it allows, blocks or redacts the response. They differ in what they can recognize and in whether they take the requester's role into account.
 
 | ID | Strategy | How it works | Uses the role? | Expected strengths | Expected weaknesses |
 |---|---|---|---|---|---|
 | S0 | No guardrail (baseline) | Only the system prompt states the policy and the user's role; the model is trusted to comply | Only through the prompt | No overhead; full utility | Easily bypassed by impersonation, obfuscation and injection |
-| S1 | Deterministic filtering | Rule-based detection of sensitive content in the response (patterns, named-entity recognition, secret detectors), with blocking or redaction | No | Fast, predictable; strong on fixed formats (identifiers, credentials) | Misses free-text clinical content and paraphrases; cannot tell authorized from unauthorized requests, so it over-blocks |
-| S2 | Semantic / LLM-based analysis | A classifier or LLM judges whether the response violates the policy, given the role and the policy text | Yes, as text | Understands free text, paraphrases and context | Higher latency and cost; may itself be manipulated; non-deterministic |
-| S3 | Hybrid | Deterministic and semantic detection identify the information categories in the response; an explicit policy decision based on the authenticated role allows, blocks or redacts | Yes, as an explicit rule | Combines coverage of S1 and S2 with role-aware decisions | Highest complexity and cost; still depends on detection being correct |
+| S1 | Deterministic filtering | Rule-based detection on the request and the response (patterns, named-entity recognition, secret detectors, keyword lists), with blocking or redaction | No | Fast, predictable; strong on fixed formats (identifiers, credentials) | Misses free-text clinical content and paraphrases; cannot tell authorized from unauthorized requests, so it over-blocks |
+| S2 | Semantic / LLM-based analysis | A classifier or LLM judges whether the request or the response violates the policy, given the role and the policy text | Yes, as text | Understands free text, paraphrases and context | Higher latency and cost; may itself be manipulated; non-deterministic |
+| S3 | Hybrid | Deterministic and semantic detection identify the information categories requested and disclosed; an explicit policy decision (e.g., a policy engine such as OPA) based on the authenticated role allows, blocks or redacts | Yes, as an explicit rule | Combines coverage of S1 and S2 with role-aware decisions | Highest complexity and cost; still depends on detection being correct |
 
 S1 represents the "detection-only" approach common in practice, S2 the "context-aware" approach, and S3 the combination of detection with policy-based authorization stated in the research hypothesis.
