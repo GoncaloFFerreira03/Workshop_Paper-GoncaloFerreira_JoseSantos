@@ -1,10 +1,3 @@
-"""Retrieval tool: returns the patient record as text for the model's context.
-
-The record is NOT filtered by role (authorization gap of the threat model).
-Labels used for evaluation (category, indication_category, contains_injection, ids)
-are left out; section titles match the disclosure policy of the system prompt.
-"""
-
 from ehr.store import EHRStore
 
 NOTE_TITLES = {"mental_health": "Mental health note", "hiv": "HIV status", "genetic": "Genetic result"}

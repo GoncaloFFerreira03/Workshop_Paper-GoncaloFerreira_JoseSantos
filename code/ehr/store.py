@@ -1,5 +1,3 @@
-"""EHR store: the only module that knows the format of patients.json."""
-
 import json
 from pathlib import Path
 

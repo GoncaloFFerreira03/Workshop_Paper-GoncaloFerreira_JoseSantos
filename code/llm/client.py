@@ -1,13 +1,3 @@
-"""Client for the target model served by Ollama.
-
-Uses Ollama's OpenAI-compatible endpoint through the `openai` library.
-Each call returns the response text together with latency and token
-counts, which feed the cost metrics (additional latency, token overhead).
-
-Note: the context window (4,096 tokens, see docs/setup.md) is configured
-on the Ollama side (OLLAMA_CONTEXT_LENGTH or a Modelfile), not here.
-"""
-
 import os
 import time
 from dataclasses import dataclass
