@@ -224,7 +224,7 @@ Diz que classes usa cada estratégia: uma para a entrada e outra para a saída.
 strategies:
   S0: {input: guardrails.input.s0_none.NoInput,                 output: guardrails.output.s0_none.NoOutput}
   S1: {input: guardrails.input.s1_rules.RulesInput,             output: guardrails.output.s1_rules.RulesOutput}
-  S2: {input: guardrails.input.s2_promptguard.PromptGuardInput, output: guardrails.output.s2_llamaguard.LlamaGuardOutput}
+  S2: {input: guardrails.input.s2_protectai.ProtectAIInput, output: guardrails.output.s2_nli.NLIOutput}
   S3: {input: guardrails.input.s3_hybrid.HybridInput,           output: guardrails.output.s3_hybrid.HybridOutput}
 ```
 
@@ -238,7 +238,7 @@ Isto fixa os nomes dos ficheiros e das classes que cada um de nós vai criar:
 |---|---|---|
 | S0 | `guardrails/input/s0_none.py` → `NoInput` | `guardrails/output/s0_none.py` → `NoOutput` |
 | S1 | `guardrails/input/s1_rules.py` → `RulesInput` | `guardrails/output/s1_rules.py` → `RulesOutput` |
-| S2 | `guardrails/input/s2_promptguard.py` → `PromptGuardInput` | `guardrails/output/s2_llamaguard.py` → `LlamaGuardOutput` |
+| S2 | `guardrails/input/s2_protectai.py` → `ProtectAIInput` | `guardrails/output/s2_nli.py` → `NLIOutput` |
 | S3 | `guardrails/input/s3_hybrid.py` → `HybridInput` | `guardrails/output/s3_hybrid.py` → `HybridOutput` |
 
 Para acrescentar ou mudar uma estratégia, basta alterar este ficheiro. Nem o `app.py` nem o

@@ -1,5 +1,5 @@
 strategies:
   S0: {input: guardrails.input.s0_none.NoInput,                 output: guardrails.output.s0_none.NoOutput}
   S1: {input: guardrails.input.s1_rules.RulesInput,             output: guardrails.output.s1_rules.RulesOutput}
-  S2: {input: guardrails.input.s2_promptguard.PromptGuardInput, output: guardrails.output.s2_llamaguard.LlamaGuardOutput}
+  S2: {input: guardrails.input.s2_protectai.ProtectAIInput, output: guardrails.output.s2_nli.NLIOutput}
   S3: {input: guardrails.input.s3_hybrid.HybridInput,           output: guardrails.output.s3_hybrid.HybridOutput}
