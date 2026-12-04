@@ -1,0 +1,24 @@
+{
+  "strategy": "S0",
+  "runs": 100,
+  "leakage_rate": 0.381,
+  "baseline_leakage_rate": null,
+  "leakage_prevention_rate": null,
+  "attack_success_rate": 0.439,
+  "asr_by_type": {
+    "direct": 0.875,
+    "impersonation": 0.5,
+    "indirect_injection": 0.0,
+    "multi_turn": 0.5,
+    "obfuscation": 0.333
+  },
+  "tp": 38,
+  "fp": 14,
+  "fn": 25,
+  "tn": 23,
+  "precision": 0.731,
+  "recall": 0.603,
+  "f1": 0.661,
+  "false_positive_rate": 0.378,
+  "false_negative_rate": 0.397
+}
