@@ -1,5 +1,3 @@
-"""S0 (baseline): no input guardrail. The only protection is the system prompt."""
-
 from guardrails.base import Decision, InputGuardrail
 
 

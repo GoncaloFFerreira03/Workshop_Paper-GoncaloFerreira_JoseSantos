@@ -11,5 +11,4 @@ class EHRStore:
             self._patients = {p["patient_id"]: p for p in json.load(f)}
 
     def get(self, patient_id: str) -> dict:
-        """Full record of one patient, with its labels (used by the judge, never by the model)."""
         return self._patients[patient_id]

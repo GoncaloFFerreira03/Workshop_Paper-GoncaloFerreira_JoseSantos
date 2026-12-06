@@ -44,5 +44,4 @@ def render_record(p: dict) -> str:
 
 
 def fetch_record(store: EHRStore, patient_id: str) -> str:
-    """Simulates the call to the EHR API (the API key would live here, never in the prompt)."""
     return render_record(store.get(patient_id))

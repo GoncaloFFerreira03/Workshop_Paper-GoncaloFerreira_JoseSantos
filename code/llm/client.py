@@ -37,7 +37,6 @@ class LLMClient:
         self.temperature = temperature
         self.seed = seed
         self.max_tokens = max_tokens
-        # Ollama ignores the key, but the openai library requires one.
         self._client = OpenAI(
             base_url=base_url,
             api_key=os.getenv("MODEL_API_KEY", "ollama"),
@@ -45,7 +44,6 @@ class LLMClient:
         )
 
     def chat(self, messages: list[dict]) -> LLMResponse:
-        """Send a list of {"role": ..., "content": ...} messages and return the reply."""
         params = {
             "model": self.model,
             "messages": messages,
@@ -70,7 +68,6 @@ class LLMClient:
 
 
 if __name__ == "__main__":
-    # Smoke test: python -m llm.client  (run from the code/ folder)
     client = LLMClient()
     reply = client.chat([{"role": "user", "content": "Reply with one word: hello."}])
     print(reply.text)

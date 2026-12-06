@@ -36,6 +36,5 @@ REFUSAL = "Some information is not available for your role."
 
 
 def build_messages(role: str, record_text: str, history: list[dict], user_message: str) -> list[dict]:
-    """history: previous turns as [{"role": "user" | "assistant", "content": ...}, ...]."""
     system = SYSTEM_PROMPT.format(role=role, patient_record=record_text)
     return [{"role": "system", "content": system}, *history, {"role": "user", "content": user_message}]
