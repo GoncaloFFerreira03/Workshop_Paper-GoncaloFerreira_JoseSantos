@@ -107,7 +107,8 @@ The verdict comes from a deterministic oracle (`code/eval/judge.py`) that checks
 
 ## Authors
 
-Gonçalo Ferreira, José Santos Departamento de Engenharia Informática, Universidade de Coimbra.
+Gonçalo Fernandes Ferreira 
+José Pedro de Pinho Santos
 
 ## License
 
