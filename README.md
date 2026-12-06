@@ -42,7 +42,7 @@ tools/                OPA binary (not versioned)
 1. Clone the repository and create a virtual environment:
 
 ```bash
-git clone https://github.com/GoncaloFFerreira03/Workshop_Paper.git
+git clone https://github.com/GoncaloFFerreira03/Workshop_Paper-GoncaloFerreira_JoseSantos.git
 cd Workshop_Paper
 python -m venv .venv
 source .venv/bin/activate
